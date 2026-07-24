@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npx ng *)",
+      "Bash(bash code-review-scan.sh)",
+      "Bash(npx tsc *)",
+      "Bash(cd \"/Users/mymac/Downloads/Egy-passport-main 2\" && which chromium chromium-browser google-chrome google-chrome-stable 2>/dev/null; echo \"---\"; ls /Applications | grep -i chrome; echo \"---\"; npx ng test --watch=false --browsers=ChromeHeadless 2>&1 | tail -150)",
+      "Read(//Applications/**)"
+    ]
+  }
+}

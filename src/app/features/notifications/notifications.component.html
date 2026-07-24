@@ -1,0 +1,183 @@
+<div class="app-wrapper" dir="rtl">
+
+  <!-- ══════════════ MAIN AREA ══════════════ -->
+  <div class="main-area">
+
+    <!-- Page Content -->
+    <main class="page-main">
+
+      <!-- Page Head -->
+      <div class="page-head">
+        <h1 class="pg-title">الإشعارات</h1>
+        <p class="pg-sub">تابع كل ما يهمك من تنبيهات وتحديثات</p>
+      </div>
+
+      <!-- ── Action Bar ── -->
+      <div class="action-bar">
+        <!-- RIGHT in RTL: badge + refresh -->
+        <div class="action-start">
+          <span class="unread-badge" *ngIf="unreadCount() > 0">
+            <i class="bi bi-record-fill"></i>
+            {{ unreadCount() }} غير مقروءة
+          </span>
+          <button
+            class="refresh-btn"
+            type="button"
+            (click)="refresh()"
+            [disabled]="loading()"
+            title="تحديث الإشعارات"
+            aria-label="تحديث الإشعارات">
+            <i class="bi bi-arrow-clockwise" [class.spinning]="loading()"></i>
+          </button>
+        </div>
+        <!-- LEFT in RTL: mark all -->
+        <button
+          *ngIf="unreadCount() > 0 && !loading()"
+          type="button"
+          class="read-all-btn"
+          (click)="markAllAsRead()">
+          تحديد الكل كمقروء
+        </button>
+      </div>
+
+      <!-- ── Filter Tabs ── -->
+      <div class="tabs-row">
+        <div class="tabs-scroll">
+          <button
+            *ngFor="let tab of tabs"
+            type="button"
+            class="tab-btn"
+            [class.tab-active]="activeTab() === tab.id"
+            (click)="setActiveTab(tab.id)">
+            <i [class]="tab.icon"></i>
+            {{ tab.label }}
+            <span class="tab-num" *ngIf="tab.id === 'unread' && unreadCount() > 0">
+              {{ unreadCount() }}
+            </span>
+          </button>
+        </div>
+      </div>
+
+      <!-- ── Error Banner ── -->
+      <div class="error-banner" *ngIf="error() && !loading()" role="alert">
+        <i class="bi bi-exclamation-triangle-fill"></i>
+        <span>{{ error() }}</span>
+        <button type="button" class="retry-btn" (click)="refresh()">
+          <i class="bi bi-arrow-clockwise"></i>
+          إعادة المحاولة
+        </button>
+      </div>
+
+      <!-- ── Skeleton Loaders ── -->
+      <ul class="notif-list" *ngIf="loading()" aria-label="جاري التحميل">
+        <li class="notif-item skeleton-item" *ngFor="let _ of skeletonItems">
+          <div class="n-icon-wrap">
+            <div class="skel skel-icon"></div>
+          </div>
+          <div class="n-body">
+            <div class="skel skel-title"></div>
+            <div class="skel skel-desc"></div>
+            <div class="skel skel-desc skel-desc-sm"></div>
+          </div>
+          <div class="n-meta">
+            <div class="skel skel-time"></div>
+            <div class="skel skel-badge"></div>
+          </div>
+        </li>
+      </ul>
+
+      <!-- ── Empty State ── -->
+      <div
+        class="notif-empty"
+        *ngIf="!loading() && !error() && filteredNotifications().length === 0">
+        <i class="bi bi-bell-slash-fill"></i>
+        <h3 class="empty-title">لا توجد إشعارات</h3>
+        <p class="empty-desc">أنت على اطلاع بكل شيء!</p>
+      </div>
+
+      <!-- ── Notifications List ── -->
+      <ul
+        class="notif-list"
+        *ngIf="!loading() && filteredNotifications().length > 0"
+        role="list">
+
+        <li
+          *ngFor="let n of filteredNotifications(); trackBy: trackById"
+          class="notif-item"
+          [class.is-new]="n.status === 'new'"
+          role="listitem"
+          (click)="markAsRead(n)">
+
+          <!-- Icon wrapper — ::after draws the separator -->
+          <div class="n-icon-wrap">
+            <div class="n-icon" [ngClass]="getTypeConfig(n.type).bgColorClass">
+              <i [class]="getTypeConfig(n.type).iconClass"
+                 [ngClass]="getTypeConfig(n.type).textColorClass"></i>
+            </div>
+          </div>
+
+          <!-- Body -->
+          <div class="n-body">
+            <h3 class="n-title">{{ n.title }}</h3>
+            <p class="n-desc">{{ n.description }}</p>
+            <a *ngIf="n.actionLabel" class="n-action" (click)="$event.stopPropagation()">
+              {{ n.actionLabel }}
+            </a>
+          </div>
+
+          <!-- Meta -->
+          <div class="n-meta">
+            <span class="n-time">{{ getRelativeTime(n.timestamp) }}</span>
+            <span
+              class="n-badge"
+              [class.badge-new]="n.status === 'new'"
+              [class.badge-read]="n.status === 'read'">
+              <span class="n-dot"></span>
+              {{ n.status === 'new' ? 'جديد' : 'مقروءة' }}
+            </span>
+            <button
+              *ngIf="n.status === 'new'"
+              type="button"
+              class="n-mark-read"
+              title="تحديد كمقروء"
+              aria-label="تحديد كمقروء"
+              (click)="$event.stopPropagation(); markAsRead(n)">
+              <i class="bi bi-check2-all"></i>
+            </button>
+          </div>
+        </li>
+
+      </ul>
+
+      <!-- ── Paginator ── -->
+      <div class="paginator-wrap" *ngIf="!loading() && totalCount() > pageSize()">
+        <mat-paginator
+          [length]="totalCount()"
+          [pageSize]="pageSize()"
+          [pageIndex]="pageNumber() - 1"
+          [pageSizeOptions]="[10, 20, 50]"
+          showFirstLastButtons
+          (page)="onPageChange($event)"
+          aria-label="تصفح الإشعارات">
+        </mat-paginator>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- ══════════════ MOBILE BOTTOM NAV ══════════════ -->
+  <nav class="bottom-nav" dir="ltr">
+    <a class="bn-item" href="#"><i class="bi bi-house-door-fill"></i><span>الرئيسية</span></a>
+    <a class="bn-item" href="#"><i class="bi bi-person-badge-fill"></i><span>الهوية الرقمية</span></a>
+    <a class="bn-item" href="#"><i class="bi bi-file-earmark-text-fill"></i><span>طلباتي</span></a>
+    <a class="bn-item bn-active" href="#">
+      <span class="bn-icon-wrap">
+        <i class="bi bi-bell-fill"></i>
+        <span class="bn-badge" *ngIf="unreadCount() > 0">{{ unreadCount() }}</span>
+      </span>
+      <span>الإشعارات</span>
+    </a>
+    <a class="bn-item" href="#"><i class="bi bi-person-circle"></i><span>الملف الشخصي</span></a>
+  </nav>
+
+</div>
