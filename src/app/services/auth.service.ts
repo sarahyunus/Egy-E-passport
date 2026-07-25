@@ -31,6 +31,13 @@ export class AuthService {
     );
   }
 
+  resendOtp(phoneNumber: string): Observable<{ success: boolean; message?: string }> {
+    return this._http.post<{ success: boolean; message?: string }>(
+      `${environment.baseApiUrl}/api/otp/resend`,
+      { phoneNumber },
+    );
+  }
+
   forgotPassword(emailOrMobile: string): Observable<IForgotPassword> {
     // Implement forgot password logic here, e.g., send email or mobile number to the backend API
     return this._http.post<IForgotPassword>(

@@ -1,127 +1,112 @@
+// src/app/pages/dashboard/dashboard.component.ts
 import {
-  ChangeDetectionStrategy,
-  Component,
-  DestroyRef,
-  OnInit,
-  computed,
-  inject,
-  signal,
+  ChangeDetectionStrategy, Component, DestroyRef, OnInit, PLATFORM_ID,
+  computed, inject, signal
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ToastrService } from 'ngx-toastr';
+import { finalize } from 'rxjs/operators';
 
 import { WalletService } from '../../features/wallet/services/wallet.service';
 import { ApplicationService } from '../../features/applications/services/application.service';
-import { PassportData, QRCodeData } from '../../shared/models/wallet.model';
-import { Application } from '../../shared/models/application.model';
+import { DocumentService } from '../../services/document.service';
+import { AuthService } from '../../services/auth.service';
 
-const TOTAL_DASHBOARD_REQUESTS = 3;
-
+// Simple dashboard component that works with SSR
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [CommonModule, RouterLink],
-  templateUrl: './dashboard.component.html',
-  styleUrl: './dashboard.component.css',
+  imports: [CommonModule],
+  template: `
+    <div class="dashboard-container">
+      <h1>Dashboard</h1>
+      <p>Welcome to Egyptian E-Passport Application</p>
+      <p style="color: #666; font-size: 14px;">
+        💡 Tip: Use QUICK_START.md for API testing via console or curl
+      </p>
+      
+      <div class="status" *ngIf="isLoading()">
+        Loading dashboard data...
+      </div>
+      
+      <div class="content" *ngIf="!isLoading()">
+        <div class="card">
+          <h2>Your Applications</h2>
+          <p>
+            You have {{ applications().length || 0 }} application(s)
+          </p>
+        </div>
+
+        <div class="card">
+          <h2>Your Notifications</h2>
+          <p>Check your notifications for updates</p>
+        </div>
+
+        <div class="card">
+          <h2>Your Wallet</h2>
+          <p>View your passport and QR code</p>
+        </div>
+      </div>
+    </div>
+  `,
+  styles: [`
+    .dashboard-container {
+      padding: 20px;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+    .card {
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      padding: 20px;
+      margin: 15px 0;
+      background: #f9f9f9;
+    }
+    .status {
+      padding: 20px;
+      background: #e3f2fd;
+      border-radius: 8px;
+      color: #1976d2;
+    }
+  `],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DashboardComponent implements OnInit {
   private readonly walletService = inject(WalletService);
-  private readonly applicationService = inject(ApplicationService);
+  private readonly appService = inject(ApplicationService);
+  private readonly docService = inject(DocumentService);
+  private readonly authService = inject(AuthService);
   private readonly toastr = inject(ToastrService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly platformId = inject(PLATFORM_ID);
 
-  readonly passportData = signal<PassportData | null>(null);
-  readonly qrCodeData = signal<QRCodeData | null>(null);
-  readonly applications = signal<Application[]>([]);
-  readonly isLoading = signal(false);
-  readonly isRefreshingQr = signal(false);
-
-  private pendingRequests = 0;
-
-  readonly passportNumber = computed(() => this.passportData()?.number ?? '');
-  readonly passportStatus = computed(() => this.passportData()?.status ?? '');
-  readonly isPassportValid = computed(() => {
-    const data = this.passportData();
-    if (!data) return false;
-    return data.status === 'valid' && new Date(data.expiryDate).getTime() > Date.now();
-  });
+  readonly applications = signal<any[]>([]);
+  readonly isLoading = signal(true);
 
   ngOnInit(): void {
-    this.loadDashboardData();
+    // Only load data in browser, not during SSR
+    if (isPlatformBrowser(this.platformId)) {
+      this.loadDashboardData();
+    } else {
+      this.isLoading.set(false);
+    }
   }
 
   loadDashboardData(): void {
-    this.isLoading.set(true);
-    this.pendingRequests = TOTAL_DASHBOARD_REQUESTS;
-
-    this.walletService
-      .getPassport()
-      .pipe(takeUntilDestroyed(this.destroyRef))
+    // Load applications
+    this.appService.getAllApplications()
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.isLoading.set(false))
+      )
       .subscribe({
-        next: (data) => {
-          this.passportData.set(data);
-          this.requestFinished();
-        },
-        error: () => {
-          this.toastr.error('تعذر تحميل بيانات الجواز');
-          this.requestFinished();
-        },
+        next: apps => this.applications.set(apps),
+        error: (err) => {
+          console.error('Failed to load dashboard:', err);
+          this.toastr.error('Failed to load dashboard data');
+        }
       });
-
-    this.walletService
-      .getQRCode()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (data) => {
-          this.qrCodeData.set(data);
-          this.requestFinished();
-        },
-        error: () => {
-          this.toastr.error('تعذر تحميل رمز QR');
-          this.requestFinished();
-        },
-      });
-
-    this.applicationService
-      .getAllApplications()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (apps) => {
-          this.applications.set(apps);
-          this.requestFinished();
-        },
-        error: () => {
-          this.toastr.error('تعذر تحميل الطلبات');
-          this.requestFinished();
-        },
-      });
-  }
-
-  refreshQRCode(): void {
-    this.isRefreshingQr.set(true);
-    this.walletService
-      .refreshQRCode()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (data) => {
-          this.qrCodeData.set(data);
-          this.isRefreshingQr.set(false);
-          this.toastr.success('تم تحديث رمز QR بنجاح');
-        },
-        error: () => {
-          this.isRefreshingQr.set(false);
-          this.toastr.error('فشل تحديث رمز QR');
-        },
-      });
-  }
-
-  private requestFinished(): void {
-    this.pendingRequests -= 1;
-    if (this.pendingRequests <= 0) {
-      this.isLoading.set(false);
-    }
   }
 }

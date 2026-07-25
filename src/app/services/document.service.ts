@@ -237,6 +237,32 @@ private readonly notifStore = inject(NotificationStoreService);
 
   readonly docs = this._docs.asReadonly();
 
+  /** Restores signup upload metadata; the server remains the source of truth
+   * for the original files and their review status. */
+  loadSignupDocumentsFromStorage(): void {
+    if (typeof localStorage === 'undefined') return;
+    try {
+      const stored = JSON.parse(localStorage.getItem('signupDocuments') ?? '[]') as Array<{
+        name: string; lastModified: number;
+      }>;
+      const signupDocs: DocumentCard[] = stored.map((file, index) => ({
+        id: `signup-${file.lastModified}-${index}`,
+        title: { ar: file.name, en: file.name },
+        status: 'review',
+        img: null,
+        uploaded: new Date(file.lastModified).toLocaleDateString('en-GB'),
+        expiry: null,
+        optional: false,
+      }));
+      this._docs.update(apiDocs => [
+        ...signupDocs,
+        ...apiDocs.filter(doc => !String(doc.id).startsWith('signup-')),
+      ]);
+    } catch {
+      localStorage.removeItem('signupDocuments');
+    }
+  }
+
   readonly filteredDocs = computed(() => {
     const q   = this.searchQuery().trim().toLowerCase();
     const st  = this.statusFilter();
@@ -265,6 +291,7 @@ console.log("Header"+JSON.stringify(headers))
       next: (res) => {
         if (res.success && res.data?.items) {
           this._docs.set(res.data.items.map(item => this.mapApiDoc(item)));
+          this.loadSignupDocumentsFromStorage();
         } else {
           this.loadError.set(res.messageAr || 'فشل تحميل المستندات');
         }

@@ -305,6 +305,73 @@ button{
   border-radius: 25px;
 }
 
+/* Signup screen: matches the supplied E‑Passport personal-information card. */
+.auth-page {
+  display: grid;
+  place-items: center;
+  padding: 40px;
+  background-color: #f4f6fa;
+  background-size: cover;
+  background-position: center;
+}
+
+.auth-page::after { background: rgba(15, 23, 42, .18); }
+
+.auth-page .row {
+  width: min(1400px, 100%);
+  min-height: min(1000px, calc(100dvh - 80px));
+  overflow: hidden;
+  border-radius: 28px;
+  background: #fff;
+  box-shadow: 0 24px 64px rgba(15, 23, 42, .22);
+}
+
+.text-side {
+  min-height: 100%;
+  padding: 0;
+  background: url('/assets/cover.jpeg') center / cover no-repeat;
+}
+
+.form-side {
+  min-height: 100%;
+  padding: 34px 52px;
+  background: #fff;
+  align-items: flex-start;
+}
+
+.login-card {
+  width: min(100%, 850px) !important;
+  margin: 0 !important;
+  background: transparent;
+  box-shadow: none;
+  border-radius: 0;
+}
+
+::ng-deep .custom-stepper {
+  background: transparent !important;
+  font-family: 'Cairo', sans-serif;
+}
+
+::ng-deep .custom-stepper .mat-horizontal-content-container { padding: 28px 0 0 !important; }
+::ng-deep .custom-stepper .mat-step-header { pointer-events: none; }
+::ng-deep .custom-stepper .mat-step-label { font-family: 'Cairo', sans-serif; font-size: 12px; }
+::ng-deep .custom-stepper .mat-step-icon { width: 32px; height: 32px; }
+
+.custom-btn:not(:disabled) {
+  min-height: 56px;
+  border-radius: 12px;
+  background: #bd2026 !important;
+  box-shadow: 0 8px 16px rgba(189, 32, 38, .18);
+}
+
+.custom-btn:disabled { border-radius: 12px; }
+
+@media (max-width: 991px) {
+  .auth-page { display: block; padding: 0; background: #fff; }
+  .auth-page .row { min-height: 100dvh; border-radius: 0; box-shadow: none; }
+  .form-side { padding: 28px 20px; }
+}
+
 
 
 
@@ -328,4 +395,3 @@ mat-stepper.custom-stepper.mat-stepper-horizontal.mat-stepper-label-position-end
     height: 50px;
 
 }
-

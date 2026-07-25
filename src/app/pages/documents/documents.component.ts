@@ -66,6 +66,7 @@ export class DocumentsComponent implements OnInit {
 
     // ── Get token from localStorage (set during login) ──
     const token = localStorage.getItem('token') ?? '';
+    this.svc.loadSignupDocumentsFromStorage();
     if (token) {
       this.svc.loadDocuments(token);
     }
@@ -126,6 +127,5 @@ private getFileName(doc: DocumentCard): string {
       console.log('View:', doc.title[this.lang]);  }
 
 }
-
 
 

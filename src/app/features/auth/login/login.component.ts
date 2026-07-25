@@ -65,9 +65,10 @@ export class LoginComponent {
         this._toastr.success('Welcome back! Login successful.', 'Success');
         localStorage.setItem('userId', response.user.id);
         localStorage.setItem('token', response.token);
+        localStorage.setItem('refreshToken', response.refreshToken ?? '');
 
-        // Redirect to the dashboard/documents route
-        this._router.navigate(['/documents']);
+        // The dashboard is the authenticated home screen.
+        this._router.navigateByUrl('/dashboard');
       },
       error: (err) => {
         this._toastr.error(`${err.error?.messageAr || 'An error occurred during login.'}`, 'Authentication Failed');

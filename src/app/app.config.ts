@@ -1,7 +1,9 @@
 import { ApplicationConfig, provideZoneChangeDetection } from '@angular/core';
 import {
   provideRouter,
+  PreloadAllModules,
   withInMemoryScrolling,
+  withPreloading,
   withViewTransitions,
 } from '@angular/router';
 import { provideToastr } from 'ngx-toastr';
@@ -18,7 +20,7 @@ import {
 } from '@angular/common/http';
 import { provideAnimations } from '@angular/platform-browser/animations';
 import { authInterceptor } from './Interceptors/auth.interceptor';
-import { mockInterceptor } from './Interceptors/mock.interceptor';
+import { testInterceptor } from './Interceptors/test.interceptor';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -36,6 +38,7 @@ export const appConfig: ApplicationConfig = {
 
     provideRouter(
       routes,
+      withPreloading(PreloadAllModules),
       withInMemoryScrolling({
         scrollPositionRestoration: 'top',
       }),
@@ -43,6 +46,6 @@ export const appConfig: ApplicationConfig = {
 
     provideClientHydration(withEventReplay()),
 
-    provideHttpClient(withFetch(), withInterceptors([mockInterceptor, authInterceptor])),
+    provideHttpClient(withFetch(), withInterceptors([testInterceptor, authInterceptor])),
   ],
 };

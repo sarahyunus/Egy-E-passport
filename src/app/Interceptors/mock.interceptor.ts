@@ -53,6 +53,11 @@ export const mockInterceptor: HttpInterceptorFn = (req, next) => {
     return mockResponse(MOCK_SIGNUP_RESPONSE, mockDelay);
   }
 
+  if (req.url.includes('/api/otp/resend') && req.method === 'POST') {
+    console.log('🔵 [MOCK] POST /api/otp/resend');
+    return mockResponse({ success: true, message: 'OTP resent successfully' }, mockDelay);
+  }
+
   if (req.url.includes('/api/auth/forgot-password') && req.method === 'POST') {
     console.log('🔵 [MOCK] POST /api/auth/forgot-password');
     return mockResponse(MOCK_FORGOT_PASSWORD_RESPONSE, mockDelay);

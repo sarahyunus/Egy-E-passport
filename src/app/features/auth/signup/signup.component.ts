@@ -1,11 +1,11 @@
-import { Component, inject, OnDestroy } from '@angular/core';
+import { Component, inject, OnDestroy, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators, FormBuilder, FormsModule } from '@angular/forms';
 import { FieldComponent } from '../../../shared/components/field/field.component';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { MatInputModule } from '@angular/material/input';
 import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatStepperModule } from '@angular/material/stepper';
+import { MatStepper, MatStepperModule } from '@angular/material/stepper';
 import { MatButtonModule } from '@angular/material/button';
 import { AuthService } from '../../../services/auth.service';
 import { ToastrService } from 'ngx-toastr';
@@ -30,6 +30,8 @@ import { ToastrService } from 'ngx-toastr';
 })
 export class SignupComponent implements OnDestroy {
   private _formBuilder = inject(FormBuilder);
+  private readonly router = inject(Router);
+  @ViewChild(MatStepper) stepper?: MatStepper;
   constructor(private _authService: AuthService , private _toastr: ToastrService) {}
 
 selectedFile: File | null = null;
@@ -85,6 +87,7 @@ onFilesSelected(event: Event): void {
   });
 
   this.documentsForm.controls.docUploaded.updateValueAndValidity();
+  this.persistSelectedDocuments();
 }
 
 removeFile(index: number): void {
@@ -96,12 +99,15 @@ removeFile(index: number): void {
   });
 
   this.documentsForm.controls.docUploaded.updateValueAndValidity();
+  this.persistSelectedDocuments();
 }
   activeLang = { code: 'ar', name: 'العربية', dir: 'rtl' };
 
-  timer: number = 272;
+  readonly otpDurationSeconds = 120;
+  timer: number = this.otpDurationSeconds;
   timerInterval: any;
-  timerText: string = '04:32';
+  timerText: string = '02:00';
+  isResendingOtp = false;
 
 // step 1 => account details and personal info
   signupForm = new FormGroup({
@@ -152,6 +158,8 @@ otpForm = new FormGroup({
 
   startTimer() {
     if (this.timerInterval) clearInterval(this.timerInterval);
+    this.timer = this.otpDurationSeconds;
+    this.timerText = '02:00';
     this.timerInterval = setInterval(() => {
       if (this.timer > 0) {
         this.timer--;
@@ -160,8 +168,36 @@ otpForm = new FormGroup({
         this.timerText = `${mins}:${secs}`;
       } else {
         clearInterval(this.timerInterval);
+        this.timerInterval = null;
       }
     }, 1000);
+  }
+
+  resendOtp(): void {
+    if (this.timer > 0 || this.isResendingOtp) return;
+    const phoneNumber = this.signupForm.controls.mobileNumber.value ?? '';
+    if (!phoneNumber) return;
+
+    this.isResendingOtp = true;
+    this._authService.resendOtp(phoneNumber).subscribe({
+      next: () => {
+        this.isResendingOtp = false;
+        this.startTimer();
+        this._toastr.success('تمت إعادة إرسال رمز التحقق.', 'نجاح');
+      },
+      error: () => {
+        this.isResendingOtp = false;
+        this._toastr.error('تعذر إعادة إرسال رمز التحقق.', 'فشل');
+      },
+    });
+  }
+
+  editPhoneNumber(): void {
+    if (this.timerInterval) clearInterval(this.timerInterval);
+    this.timerInterval = null;
+    this.otpForm.reset();
+    if (this.stepper) this.stepper.selectedIndex = 0;
+    this.signupForm.controls.mobileNumber.markAsTouched();
   }
 
   onSubmitAll() {
@@ -173,9 +209,12 @@ otpForm = new FormGroup({
 };
 
 this._authService.register(finalPayload.accountAndDetails).subscribe({
-  next: () => {
+  next: (response: any) => {
+    if (response?.token) localStorage.setItem('token', response.token);
+    if (response?.refreshToken) localStorage.setItem('refreshToken', response.refreshToken);
+    if (response?.user?.id) localStorage.setItem('userId', response.user.id);
     this._toastr.success('تم التسجيل بنجاح.', 'نجاح');
-    // Optionally, you can navigate to a different page or show a success message here
+    this.router.navigateByUrl('/dashboard');
   },
   error: () => {
     this._toastr.error('حدث خطأ أثناء التسجيل.', 'فشل');
@@ -185,5 +224,14 @@ this._authService.register(finalPayload.accountAndDetails).subscribe({
 
   ngOnDestroy() {
     if (this.timerInterval) clearInterval(this.timerInterval);
+  }
+
+  private persistSelectedDocuments(): void {
+    localStorage.setItem('signupDocuments', JSON.stringify(this.selectedFiles.map(({ file }) => ({
+      name: file.name,
+      type: file.type,
+      size: file.size,
+      lastModified: file.lastModified,
+    }))));
   }
 }
